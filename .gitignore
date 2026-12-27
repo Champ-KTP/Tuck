@@ -3,3 +3,5 @@ dist/
 .DS_Store
 *.xcodeproj
 *.swp
+
+build-v2/

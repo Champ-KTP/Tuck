@@ -1,5 +1,104 @@
 import Cocoa
 
+/// Plain mouse surface over the verified handle only. A menu-host click can
+/// paint the whole status slot before AppKit delivers the button action.
+/// There is no button cell, hover tint, animation, shadow or keyboard focus.
+@MainActor
+final class HandlePanel: NSPanel {
+    enum Action: Equatable { case toggle(option: Bool), menu }
+    private let activate: (Action) -> Void
+    private let recheck: () -> Void
+    private var down: NSEvent.EventType?
+    private var commandObserver: Any?
+    private var localCommandObserver: Any?
+
+    init(frame: CGRect, activate: @escaping (Action) -> Void, recheck: @escaping () -> Void) {
+        self.activate = activate
+        self.recheck = recheck
+        super.init(contentRect:frame,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+        level = NSWindow.Level(rawValue:NSWindow.Level.statusBar.rawValue+2)
+        animationBehavior = .none
+        isOpaque = false
+        // Fully clear pixels pass clicks through to MenuBarAgent. Use a
+        // constant single shade, independent of press and appearance.
+        backgroundColor = NSColor.black.withAlphaComponent(0.012)
+        hasShadow = false
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary,.stationary,.ignoresCycle]
+        setAccessibilityElement(false)
+        contentView?.setAccessibilityElement(false)
+        let tracking = NSTrackingArea(rect:.zero,options:[.activeAlways,.inVisibleRect,.mouseEnteredAndExited],
+                                      owner:self,userInfo:nil)
+        contentView?.addTrackingArea(tracking)
+    }
+
+    override var canBecomeKey: Bool {false}
+    override var canBecomeMain: Bool {false}
+
+    private func endHover() {
+        if let commandObserver {NSEvent.removeMonitor(commandObserver)}
+        if let localCommandObserver {NSEvent.removeMonitor(localCommandObserver)}
+        commandObserver = nil
+        localCommandObserver = nil
+    }
+
+    func dismiss() {
+        down = nil
+        endHover()
+        orderOut(nil)
+        ignoresMouseEvents = false
+    }
+
+    // Only while the pointer is over this handle, let Command-drag go
+    // straight to macOS. Observe modifier changes, never keys or text.
+    private func updateCommand() {
+        let command = NSEvent.modifierFlags.contains(.command)
+        if command { down = nil }
+        let wasPassing = ignoresMouseEvents
+        if command != wasPassing { ignoresMouseEvents = command }
+        if wasPassing && !command {
+            if !frame.contains(NSEvent.mouseLocation) {endHover()}
+            recheck()
+        }
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        guard isVisible, commandObserver == nil && localCommandObserver == nil else {return}
+        commandObserver = NSEvent.addGlobalMonitorForEvents(matching:.flagsChanged) { [weak self] _ in
+            self?.updateCommand()
+        }
+        localCommandObserver = NSEvent.addLocalMonitorForEvents(matching:.flagsChanged) { [weak self] e in
+            self?.updateCommand()
+            return e
+        }
+        updateCommand()
+        recheck()
+    }
+    override func mouseExited(with event: NSEvent) {
+        if !ignoresMouseEvents {endHover()}
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown, .rightMouseDown:
+            down = !event.modifierFlags.contains(.command) && contentLayoutRect.contains(event.locationInWindow)
+                ? event.type : nil
+        case .leftMouseDragged, .rightMouseDragged:
+            break
+        case .leftMouseUp, .rightMouseUp:
+            let first = down
+            down = nil
+            guard first == (event.type == .leftMouseUp ? .leftMouseDown : .rightMouseDown),
+                  contentLayoutRect.contains(event.locationInWindow), !event.modifierFlags.contains(.command)
+            else { return }
+            if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {activate(.menu)}
+            else {activate(.toggle(option:event.modifierFlags.contains(.option)))}
+        default: super.sendEvent(event)
+        }
+    }
+}
+
 /// The look of Tuck's menu bar button. Every style is a tiny template image
 /// (the system tints it for light/dark menu bars) with a "tucked" and a
 /// "peeking" variant.
@@ -16,25 +115,49 @@ enum IconStyle: String, CaseIterable {
     }
 
     static var current: IconStyle {
-        get { IconStyle(rawValue: UserDefaults.standard.string(forKey: "iconStyle") ?? "") ?? .chevron }
+        get { IconStyle(rawValue: UserDefaults.standard.string(forKey: "iconStyle") ?? "") ?? .dot }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "iconStyle") }
     }
 
-    /// `collapsed` = icons are tucked away.
-    func image(collapsed: Bool) -> NSImage {
-        let height: CGFloat = 18
-        let width: CGFloat
+    // The host may still report the collapsed button when space is
+    // reserved. Both marks must fit the same canvas, including Line's pair.
+    var handleWidth: CGFloat {
         switch self {
-        case .chevron: width = 9
-        case .dot: width = 9
-        case .line: width = collapsed ? 5 : 9
-        case .ellipsis: width = 15
+        case .chevron, .dot, .line: return 9
+        case .ellipsis: return 15
         }
+    }
+
+    /// An empty template alone does not suppress the button's pressed
+    /// background. Make the whole control transparent before resizing it.
+    /// NSButton still handles clicks while transparent.
+    @MainActor
+    func display(on button: NSButton, collapsed: Bool, leadingSpace: CGFloat, reserving: Bool) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            context.allowsImplicitAnimation = false
+            if reserving {
+                button.isTransparent = true
+                button.highlight(false)
+            }
+            button.image = image(collapsed:collapsed,leadingSpace:leadingSpace,reserving:reserving)
+            button.setAccessibilityLabel("Tuck")
+            if !reserving { button.isTransparent = false }
+        }
+    }
+
+    /// `collapsed` = icons are tucked away.
+    func image(collapsed: Bool, leadingSpace: CGFloat = 0, reserving: Bool = false) -> NSImage {
+        let height: CGFloat = 18
         let style = self
-        let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { rect in
+        let image = NSImage(size: NSSize(width: handleWidth + leadingSpace, height: height), flipped: false) { rect in
+            // AppKit sizes a status button before the menu host moves it.
+            // Only the handle belongs here. The shortcuts and glass live
+            // in the stationary panel once the slot is clear.
+            if reserving { return true }
             NSColor.black.setStroke()
             NSColor.black.setFill()
-            let midX = rect.midX, midY = rect.midY
+            let midX = rect.midX + leadingSpace / 2, midY = rect.midY
             switch style {
             case .chevron:
                 // Hairline chevron, 4.5 × 9 pt.

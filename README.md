@@ -1,150 +1,57 @@
-# Tuck
+# Tuck 2
 
-**Hide menu bar icons on macOS 26 Tahoe and macOS 27, the way Apple does it, with a one-click peek.**
+<a href="https://github.com/Champ-KTP/Tuck/releases/download/v2.5.9/Tuck-2-preview.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/tuck-2.webp">
+    <img src="docs/tuck-2.jpg" alt="Tuck hides five selected icons behind a dot. The audio control, Wi-Fi, battery and clock stay visible. Download the short demo." width="100%">
+  </picture>
+</a>
 
-[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Tuck-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/champktp)
-[![Latest release](https://img.shields.io/github/v/release/Champ-KTP/Tuck?label=download)](../../releases/latest)
-![Platform](https://img.shields.io/badge/macOS-26%20%7C%2027-black?logo=apple)
-![License](https://img.shields.io/badge/license-MIT-green)
+**Keep the icons you use most in sight.** Tuck the rest behind one dot on your Mac. Click to bring them all back, or pick just one from a floating bar. After setup, System Settings can stay closed.
 
-Tuck is a tiny (600 KB) native menu bar utility. Pick the apps whose icons you
-want out of the way; they vanish from the menu bar on every display, with no
-overflow `«` button and no gaps. Click Tuck's dot to peek at them, and they tuck
-themselves away again after a delay you choose.
+**[Download Tuck 2.5.9](https://github.com/Champ-KTP/Tuck/releases/tag/v2.5.9)** · [Demo video · 16.5 seconds, MP4](https://github.com/Champ-KTP/Tuck/releases/download/v2.5.9/Tuck-2-preview.mp4) · [English guide](docs/Guide.md) · [คู่มือภาษาไทย](docs/Guide.th.md)
 
-<p align="center">
-  <img src="docs/icon-styles.png" alt="Tuck icon styles on dark and light menu bars" width="820">
-</p>
+For **Apple silicon** and **macOS 27 or later**. On macOS 26, see the [original 1.0 release](https://github.com/Champ-KTP/Tuck/releases/tag/v1.0). The demo uses sample icons and slows down the motion for clarity.
 
-## Why another menu bar hider?
+## Two ways to use the dot
 
-Hidden Bar, Dozer, Vanilla and friends hid icons by making an invisible status
-item thousands of points wide so everything to its left was pushed off screen.
-macOS 26 rebuilt the menu bar: Control Center now composites it, **drops any
-item that does not fit**, and shows a `«` button to reach the dropped items.
-The giant invisible item is dropped itself, so those apps hide nothing, and
-every width-based trick ends with a `«` on screen, recomputed per display.
+| Choose under **On click** | What happens |
+| --- | --- |
+| **Floating Bar** · default | Click the dot, then pick one running app. Option-click the dot for the whole group. |
+| **Show / Hide** | Click once to reveal your selection in the menu bar. Click again to tuck it away. When space is tight, scroll through a row of shortcuts beside the dot. |
 
-macOS 26 also added the clean way: the per-app switches under
-**System Settings → Menu Bar**. Flipping one removes the icon outright, it
-applies immediately to a running app, it is identical on every display, and
-macOS remembers it across restarts. Tuck flips those switches for you through
-the Accessibility API, and adds the "peek" that Hidden Bar users miss.
-
-## Features
-
-- **Tuck away any third-party menu bar app** listed in System Settings → Menu Bar.
-- **Peek**: one click shows the tucked icons; they hide again after 5 s … 5 min, or never.
-- **Clean on every display.** No `«`, no blank space, no per-display setup.
-- **Instant.** A peek or hide takes about 50–100 ms.
-- **Four icon styles**: thin chevron, dot, line, ellipsis. Template images, so they match light and dark menu bars.
-- **Launch at Login**, scriptable via signals, no background timers, 0 % idle CPU.
-- Pure Swift, Apple frameworks only, builds with the Command Line Tools.
-
-<p align="center">
-  <img src="docs/chooser.png" alt="Choose icons to tuck away" width="380">
-</p>
-
-## Requirements
-
-- macOS 14 or later to run; the hiding mechanism exists on **macOS 26 and later**.
-- Apple silicon (the release build is arm64; build from source for Intel).
-- Accessibility access for Tuck (asked on first launch).
+Right-click the dot for **Manage Icons…**. Choose which apps to tuck, drag saved apps into order and adjust **Liquid Glass** for both modes. A new app stays visible until you select it. Try **Line**, **Thin Chevron** or **Ellipsis** under **Icon Style** if you prefer a different handle.
 
 ## Install
 
-1. Download `Tuck-x.y.dmg` from the [Releases](../../releases) page, open it,
-   and drag `Tuck.app` onto the `Applications` folder (a `.zip` of the app is
-   attached as well).
-2. Eject the disk image.
-3. The app is not notarized. On first launch macOS will refuse to open it:
-   right-click `Tuck.app` → **Open** → **Open**, or run
+1. **Upgrading from 1.0?** [Show your hidden icons first](docs/Guide.md#upgrade-from-tuck-1), then quit the old copy.
+2. Download the [DMG](https://github.com/Champ-KTP/Tuck/releases/download/v2.5.9/Tuck-2.5.9.dmg) or [ZIP](https://github.com/Champ-KTP/Tuck/releases/download/v2.5.9/Tuck-2.5.9.zip). Move **Tuck.app** to Applications and open it. Keep one installed copy.
+3. Follow the [setup prompts](docs/Guide.md#first-launch) for the Control Center file and Accessibility. Select one app to try. Right-click Tuck or reopen the app to change your choices.
 
-       xattr -d com.apple.quarantine /Applications/Tuck.app
+The download uses an ad hoc signature with hardened runtime. It has no Developer ID signature or Apple notarization. macOS may block first launch. Read [Apple’s guidance on opening apps](https://support.apple.com/en-us/102445) and [check the download](docs/Guide.md#check-the-download) before deciding whether to proceed. You can also build from source.
 
-4. Open Tuck. When asked, turn on Tuck under
-   **System Settings → Privacy & Security → Accessibility**.
-5. Tick the apps you want tucked away in the window that appears.
+## What changed in Tuck 2
 
-## Using Tuck
+- **Per-app control.** Tuck 2 uses the saved menu bar file and the preferences service. The System Settings window used by version 1 is no longer part of everyday clicks.
+- **Room around the notch.** The row adapts to the current position of Tuck and its neighbours. When needed, scroll both ways to reach other apps. One borderless glass background stays in place.
+- **A quieter click.** The group opens from the handle and folds back. Version 2.5.9 keeps the Line handle and row from lighting up on press on a fixed menu bar.
+- **Optional controls.** Keep your group beside Tuck or tuck the Focus icon separately. Your active Focus mode stays the same. macOS manages Live Activities and the microphone, camera and protection indicators.
 
-| Action | How |
-|---|---|
-| Peek / hide | Click the Tuck icon |
-| Choose which icons are tucked | Right-click → **Choose Icons to Tuck…** |
-| Change the hide delay | Right-click → **Hide Again After** |
-| Change the icon | Right-click → **Icon Style** |
-| Start with macOS | Right-click → **Launch at Login** |
+## Privacy and recovery
 
-New menu bar apps show up in **Choose Icons to Tuck…** automatically; the list
-is re-read from System Settings every time the window opens.
+Tuck keeps its choices, file bookmarks and pending restores on your Mac. It uses Accessibility to find icons and request menu actions. Hiding needs access to `group.com.apple.controlcenter.plist`. Only optional grouping needs `com.apple.MenuBar.plist`. Tuck does not need Full Disk Access, Screen Recording, an account or a background network service.
 
-## How it works
+Quit normally to restore switches Tuck changed. macOS can change its internal formats between updates. See [permissions and recovery](docs/Guide.md#permissions-and-recovery) if an icon stays hidden or a file becomes unavailable.
 
-Tuck opens the Menu Bar pane of System Settings in the background the first
-time it needs it, hides that window, and remembers the accessibility elements
-of the per-app switches. Tucking = pressing an app's switch off; peeking =
-pressing it on. Before pressing a remembered switch Tuck checks that the label
-next to it still names the same app, and re-reads the pane if System Settings
-rebuilt its list.
+## Build and verify
 
-With **Keep System Settings Ready** on (the default) Tuck re-opens System
-Settings in the background if you quit it, so peeks stay instant. Turn it off
-if you would rather not have System Settings running; the first peek after
-quitting it then takes about two seconds. If Tuck launched System Settings, it
-quits it when Tuck quits.
+On an Apple silicon Mac with the macOS 27.3 SDK or newer and Swift 6, run these checks from the repository root. They leave the installed app in place.
 
-Nothing is polled. Tuck wakes up only when you click it or when the hide timer
-fires.
-
-## Limitations
-
-- Only apps listed in System Settings → Menu Bar can be tucked (that is every
-  third-party menu bar app). Apple's own icons are managed in that pane by
-  macOS itself.
-- A peek shows the tucked icons at the far left of the status area, where
-  macOS re-inserts them, not necessarily at their old positions.
-- If you are using System Settings on another pane at the moment Tuck has to
-  re-read the switches, Tuck brings it back to the Menu Bar pane.
-- Live Activities (for example a food-delivery order) are managed by macOS and
-  are not affected either way.
-- Tuck drives a system UI through Accessibility. Apple could change that pane
-  in a future release; Tuck's chooser will simply show an empty list until it
-  is updated.
-
-## Build from source
-
-Requires only the Xcode Command Line Tools (`xcode-select --install`).
-
-```bash
-git clone https://github.com/Champ-KTP/Tuck.git
-cd Tuck
-./build.sh
-cp -R build/Tuck.app /Applications/
+```sh
+zsh build.sh --check
+zsh test.sh --ui
 ```
 
-`build.sh` compiles the Swift sources, renders the app icon and signs the app
-ad-hoc with a fixed designated requirement, so the Accessibility grant survives
-rebuilds. Add `-target x86_64-apple-macosx14.0` (or build twice and `lipo`) for
-an Intel build.
+The [developer guide](docs/Development.md) covers local installation, packaging, diagnostics, resource measurements, real menu bar checks and rollback.
 
-## Scripting and diagnostics
-
-```bash
-kill -USR1 $(pgrep -x Tuck)   # peek / hide
-kill -USR2 $(pgrep -x Tuck)   # open the chooser
-defaults write com.champ.tuck debugLog -bool true   # log to ~/Library/Logs/Tuck.log
-```
-
-## Support
-
-Tuck is free and open source. If it makes your menu bar nicer, you can buy me
-a coffee:
-
-<a href="https://ko-fi.com/champktp"><img src="https://storage.ko-fi.com/cdn/kofi3.png?v=3" alt="Buy me a coffee at ko-fi.com" height="40"></a>
-
-There is also a **Support Tuck on Ko-fi** item in the app's right-click menu.
-
-## License
-
-[MIT](LICENSE)
+[MIT license](LICENSE) · [Support Tuck on Ko-fi](https://ko-fi.com/champktp)
